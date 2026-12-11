@@ -73,18 +73,27 @@ final class ExecProgram {
         String target = String.format(Locale.ROOT, "%016X", app + index);
         File folder = new File(game).getAbsoluteFile().getParentFile();
         Map<Integer, File> programs = programs(folder, app);
-        File tgame = programs.get(index), tpack = tgame == null ? null : new File(folder, target + "-work/android-pack");
-        if (tgame == null || !new File(tpack, "pack.tsv").isFile()) {
-            Log.w(TAG, "program " + index + " (" + target + ") asked for, but there is no .nup named [" + target + "] with its pack beside " + game);
-            android.widget.Toast.makeText(home, name + ": the game asked for its program " + index + " (" + target + "), which is not installed beside it", android.widget.Toast.LENGTH_LONG).show();
+        // Program 0 is often the library entry itself (for example, a direct NSP import), not a separate .nup.
+        // Prefer the exact title-ID entry from Home; sibling programs that have no Home card still come from their .nup.
+        Game listed = null;
+        for (Game candidate : Game.load(home)) {
+            if (candidate.titleId.equalsIgnoreCase(target)) { listed = candidate; break; }
+        }
+        File tgame = listed != null ? new File(listed.gameDir) : programs.get(index);
+        File tpack = listed != null ? new File(listed.packDir)
+                : tgame == null ? null : new File(folder, target + "-work/android-pack");
+        String targetName = listed != null ? listed.name : name;
+        if (tgame == null || tpack == null || !new File(tpack, "pack.tsv").isFile()) {
+            Log.w(TAG, "program " + index + " (" + target + ") asked for, but there is no library entry or .nup with its pack beside " + game);
+            android.widget.Toast.makeText(home, targetName + ": the game asked for its program " + index + " (" + target + "), which is not installed beside it", android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         StringBuilder romfs = new StringBuilder();
         for (Map.Entry<Integer, File> e : programs.entrySet()) romfs.append(e.getKey()).append('=').append(e.getValue().getPath()).append(":base/romfs\n");
-        Intent i = new Intent(home, GameActivity.class).putExtra("title_id", target).putExtra("name", name).putExtra("game", tgame.getPath()).putExtra("pack", tpack.getPath())
+        Intent i = new Intent(home, GameActivity.class).putExtra("title_id", target).putExtra("name", targetName).putExtra("game", tgame.getPath()).putExtra("pack", tpack.getPath())
                 .putExtra(EXTRA_PARAM, kv.getOrDefault("param", "")).putExtra(EXTRA_FROM, from).putExtra(EXTRA_ROMFS, romfs.toString());
         Log.i(TAG, "program request: " + cur + " hands over to program " + index + " (" + target + ", " + kv.getOrDefault("param", "").length() / 2 + " bytes of parameter)");
-        dev.peanuts.GameReturn.remember(home, target, name, tgame.getPath(), tpack.getPath());
+        dev.peanuts.GameReturn.remember(home, target, targetName, tgame.getPath(), tpack.getPath());
         dev.peanuts.Screens.startGame(home, i);
     }
 
