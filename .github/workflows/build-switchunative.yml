@@ -93,13 +93,13 @@ jobs:
             -PnxPackEngine=native \
             -PnxGames=010044700DEB0000 \
             apk
-          test -s out/nxnative-android.apk
-          sha256sum out/nxnative-android.apk
+          test -s out/nxnative-android-peanuts.apk
+          sha256sum out/nxnative-android-peanuts.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
           name: SwitchUNative-Assassins-Creed-Rebel-Collection
-          path: android/app/out/nxnative-android.apk
+          path: android/app/out/nxnative-android-peanuts.apk
           if-no-files-found: error
           retention-days: 14
