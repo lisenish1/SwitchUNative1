@@ -73,12 +73,17 @@ jobs:
           python -m py_compile dm/gfx/tools/forge.py dm/tools/tests/test_forge_romfs.py
           python dm/tools/tests/test_forge_romfs.py
 
-      - name: Build native on-device packer
+      - name: Build complete Linux on-device packer stage
         run: |
-          zsh android/ondevice/build.sh "$RUNNER_TEMP/switchunative-build"
+          # The Linux wrapper also compiles Peanuts' nxpack_worker, _nxaes and _nxyaz0
+          # modules that Gradle requires in the APK's embedded Python runtime.
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/switchunative-build"
           test -f "$RUNNER_TEMP/switchunative-build/stage/lib/libnxpack.so"
           test -f "$RUNNER_TEMP/switchunative-build/stage/lib/libdmsh_xlate.so"
           test -f "$RUNNER_TEMP/switchunative-build/stage/lib/libSPIRV-Tools-shared.so"
+          test -f "$RUNNER_TEMP/switchunative-build/stage/python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so"
+          test -f "$RUNNER_TEMP/switchunative-build/stage/python/lib/python3.14/lib-dynload/_nxaes.cpython-314-aarch64-linux-android.so"
+          test -f "$RUNNER_TEMP/switchunative-build/stage/python/bin/nxpack_worker"
 
       - name: Build APK with the real packer engine
         run: |
