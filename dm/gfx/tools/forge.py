@@ -8,8 +8,13 @@
 #     A data file is a small header block and one or more data blocks; a data block's chunks decode to one buffer.
 #   - The shaders are NVN shader files (BNSH) inside the data blocks, ordinary but for the signature's last four bytes, which the game's tools fill (a BNSH
 #     signature is 'BNSH' and four zeros). Their headers survive LZO as literal bytes, so only the blocks whose compressed bytes hold 'BNSH' are decoded.
-import mmap, struct, sys, os
+import struct, sys, os
 
+# An NSP-direct RomFS path is virtual: use romfs.py's bounded open/mmap wrappers,
+# rather than the host filesystem's open() and mmap(). Ordinary files still pass
+# through unchanged, so this also works when shader_split.py reads an extracted dump.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools'))
+from romfs import open, mmap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hvp   # its LZO1X decoder (lzo1x_decompress_safe's checks)
 
